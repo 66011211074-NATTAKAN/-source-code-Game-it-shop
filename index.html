@@ -1,0 +1,1321 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <meta charset="UTF-8">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+  :root {
+    /* ใช้โทนสีฟ้าจากรูปที่พี่ส่งมา */
+    --bg: #e1f5fe;           
+    --surface: #ffffff;      
+    --panel: #b3e5fc;        
+    --neon: #03a9f4;         
+    --neon-dark: #01579b;    
+    --text: #0277bd;        
+    --accent: #3894e0;      
+}
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: var(--bg); color: var(--text);
+            display: flex; flex-direction: column; align-items: center; padding: 16px;
+        }
+
+        /* ── Sidebar ── */
+        #sidebar {
+            position: fixed; top: 0; left: -340px;
+            width: 320px; height: 100vh; background: var(--panel);
+            z-index: 2000; transition: 0.3s ease; padding: 80px 20px 20px;
+            border-right: 2px solid var(--neon2); overflow-y: auto;
+        }
+        #sidebar.open { left: 0; }
+        .s-title {
+            color: var(--neon2); font-family: 'Orbitron', sans-serif;
+            font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+            margin: 20px 0 10px; padding-bottom: 6px;
+            border-bottom: 1px solid rgba(124,58,237,0.25);
+        }
+        .up-btn {
+            width: 100%; background: var(--surface); color: var(--text);
+            border: 1px solid rgba(124,58,237,0.3); padding: 10px 14px;
+            border-radius: 8px; cursor: pointer; font-family: 'Share Tech Mono';
+            font-size: 13px; margin-bottom: 8px; display: flex;
+            justify-content: space-between; align-items: center; transition: 0.2s;
+        }
+        .up-btn:hover:not(:disabled) { border-color: var(--neon2); color: var(--neon2); }
+        .up-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ── Menu button ── */
+        #menu-btn {
+            position: fixed; top: 16px; left: 16px; width: 46px; height: 46px;
+            background: var(--panel); border: 2px solid var(--neon2);
+            border-radius: 8px; cursor: pointer; z-index: 2100;
+            display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px;
+        }
+        .bar { width: 24px; height: 3px; background: var(--neon2); border-radius: 2px; }
+
+
+   /* ── HUD: บาร์ขาวโค้งมน ── */
+    .hud {
+        position: fixed;
+        top: 20px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 8px 30px;
+        background: #ffffff !important;   
+        border-radius: 50px !important;  
+
+        border: 2px solid var(--panel) !important; 
+        box-shadow: 0 10px 30px rgb(163, 226, 255); 
+        z-index: 2000;
+        backdrop-filter: blur(10px);
+    }
+
+.hud-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.hud-icon-box {
+    width: 42px;
+    height: 42px;
+    background: var(--panel); 
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    border: 1px solid rgba(204, 239, 255, 0.397);
+}
+
+.hud-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.hud-divider {
+    width: 1px;
+    height: 40px;
+    background: linear-gradient(to bottom, transparent, var(--neon), transparent);
+    opacity: 0.3;
+}
+
+.hud-value {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 24px;
+    color: var(--neon-dark); 
+    line-height: 1;
+}
+
+.hud-value-real {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    color: var(--text); 
+}
+
+.hud-label {
+    font-size: 9px;
+    color: var(--text);
+    letter-spacing: 1px;
+    opacity: 0.7;
+}
+
+.hud-label-small {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    font-weight: bold;
+}
+
+.hud-subtext {
+    font-size: 10px;
+    color: #64748b;
+}
+
+#game-area {
+    width: 1000px;
+    height: 560px;
+    position: relative;
+    border: 8px solid #37474f; 
+    border-radius: 20px;
+    overflow: hidden;
+    background-color: #fefdfcef; 
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+}
+
+/* ลายเส้นกระเบื้อง */
+#game-area::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(2, 119, 189, 0.2) 2px, transparent 2px),
+        linear-gradient(to bottom, rgba(2, 119, 189, 0.2) 2px, transparent 2px);
+    background-size: 60px 60px; 
+    z-index: 1;
+    display: block !important;
+}
+
+#game-area::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg,
+        rgba(255,255,255,0.6) 0%,
+        rgba(255,255,255,0) 40%,
+        rgba(255,255,255,0.2) 100%);
+    pointer-events: none;
+    z-index: 2;
+    display: block !important;
+} .zone {  position: absolute; background: var(--shelf);border: 1px solid rgb(255, 255, 255); border-radius: 10px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 36px;
+        }
+        .zone-label { font-size: 10px; color: rgba(124,58,237,0.7); letter-spacing: 2px; margin-top: 4px; text-transform: uppercase; }
+.counter {
+    position: absolute;
+    width: 660px;
+    height: 52px;
+    top: 250px;
+    left: 170px;
+    z-index: 5;
+    background: #d4dcff;
+    border-radius: 12px;
+    border: 1px solid rgba(243, 254, 255, 0.966);
+    box-shadow: 0 6px 0 #a7b8f7, 0 10px 25px rgba(21, 141, 240, 0.918);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.counter::before {
+    content: '';
+    position: absolute;
+    left: 60px;
+    top: -35px; 
+    width: 60px; 
+    height: 45px; 
+    transform: perspective(100px) rotateX(20deg);
+    border-radius: 4px 4px 8px 8px;
+    border-bottom: 6px solid #1e293b;
+    box-shadow: inset 0 -4px 0 rgba(0,0,0,0.2), 0 5px 10px rgba(0,0,0,0.3);
+    z-index: 6;
+}
+
+/* หน้าจอและแป้นพิมพ์ (Keyboard) --- */
+.counter::after {
+    content: '00.0';
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; 
+    color: var(--bg); 
+
+    position: absolute;
+    left: 62px; 
+    top: -30px; 
+    width: 56px; 
+    height: 38px;
+    background: #4fc3f7;
+    transform: perspective(100px) rotateX(20deg);
+
+    border-radius: 4px;
+    border: 2px solid #334155; /* ขอบจอสีเดียวกับฐาน */
+
+    background-image:
+        linear-gradient(#ffffff 50%, transparent 50%),
+        linear-gradient(90deg, #1e293b 50%, #334155 50%),  
+        linear-gradient(#eab308 1px, transparent 1px),
+        linear-gradient(90deg, #eab308 1px, transparent 1px);
+
+    background-size: 100% 40px, 100% 100%, 5px 5px, 5px 5px;
+    background-position: top, bottom, bottom, bottom;
+    background-repeat: no-repeat, no-repeat, repeat, repeat;
+
+  
+    box-shadow: 0 0 15px rgba(79, 195, 247, 0.5);
+    z-index: 7; 
+}
+
+
+
+
+.counter-monitor::after {
+    content: '';
+    position: absolute;
+    bottom: -8px; left: 50%;
+    transform: translateX(-50%);
+    width: 12px; height: 8px;
+    background: #d6e7ff;
+}
+        .pack-timer {
+            position: absolute; top: -28px; left: 50%; transform: translateX(-50%);
+            background: var(--orange); color: white; padding: 2px 8px;
+            border-radius: 6px; font-size: 12px; display: none; z-index: 50;
+        }
+        .character {
+    position: absolute;
+    width: 44px;
+    height: 60px;
+    z-index: 10;
+    pointer-events: none;
+    transition: left 1.5s linear, top 1.5s linear;
+    filter: drop-shadow(0 8px 4px rgba(141, 48, 48, 0.15));
+}
+        .char-head {
+    width: 32px;height: 32px;border-radius: 10px;  margin: 0 auto;background: #50afe6e3;
+    border: 2px solid rgb(255, 241, 241); position: relative; z-index: 2;
+}
+.char-head::after {
+    content: ''; position: absolute; top: 10px; left: 6px;width: 4px; height: 4px;background: #333; border-radius: 50%;box-shadow: 12px 0 #333; /* ตาอีกข้าง */
+}
+       .char-body {
+    width: 42px;
+    height: 28px;
+    border-radius: 8px 8px 4px 4px;
+    margin: -6px auto 0;
+    position: relative;
+    z-index: 1;
+    border: 1px solid rgb(255, 255, 255);
+    background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(0,0,0,0) 100%);
+}
+        .char-tray { position: absolute; top: -32px; left: 8px; font-size: 24px; }
+        .char-bubble {
+            position: absolute; top: -52px; left: -20px; background: var(--panel);
+            border: 1px solid var(--neon2); border-radius: 8px; padding: 4px 8px;
+            font-size: 11px; white-space: nowrap; color: var(--neon2);
+            opacity: 0; transition: opacity 0.3s; z-index: 20; pointer-events: none;
+        }
+        .char-bubble.show { opacity: 1; }
+#staff-layer .char-body {
+    background-color: #8b5cf6;
+}
+
+.pos-keypad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr); /* เรียง 3 คอลัมน์ */
+    gap: 2px;
+    background: #1a1a1a;
+    padding: 5px;
+    border-radius: 4px;
+    width: 60px; /* ขนาดกำลังดีสำหรับวางบนเคาน์เตอร์ */
+    border: 1px solid #546e7a;
+}
+
+/* สไตล์ของแต่ละปุ่มตัวเลข */
+.pos-keypad span {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #37474f;
+    color: var(--neon);
+    font-size: 8px;
+    font-family: 'Share Tech Mono', monospace;
+    height: 15px;
+    border-radius: 1px;
+    box-shadow: inset 0 0 2px rgba(255,255,255,0.1);
+}
+
+/* ปุ่มพิเศษ (เช่นปุ่ม OK หรือ Enter) */
+.pos-keypad span:last-child {
+    background: var(--neon);
+    color: white;
+}
+/* ลูกค้า (สุ่มสีเสื้อผ้าให้ดูหลากหลาย) */
+
+/* ── ทรงผมผู้ชาย (สั้นเรียบ) ── */
+#customer-layer .character:nth-child(odd) .char-head::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: 0;
+    width: 100%; height: 12px;
+    background: #4b2c20; /* ผมสีน้ำตาลเข้ม */
+    border-radius: 8px 8px 0 0;
+}
+
+/* ── ทรงผมผู้หญิง (ผมยาวข้าง) ── */
+#customer-layer .character:nth-child(even) .char-head::before {
+    content: '';
+    position: absolute;
+    top: -2px; left: -4px;
+    width: 40px; height: 18px;
+    background: #634721; /* ผมสีน้ำตาลอ่อน */
+    border-radius: 12px 12px 4px 4px;
+}
+#customer-layer .character:nth-child(even) .char-head::after {
+    box-shadow: 12px 0 #333, -2px 15px 0 #634721, 30px 15px 0 #634721;
+    /* เพิ่มปอยผมยาวลงมาข้างๆ ด้วย shadow */
+}
+
+/* ── ปรับขนาดตัวผู้หญิงให้ดูเล็กลงนิดหน่อยเพื่อให้แยกง่าย ── */
+#customer-layer .character:nth-child(even) {
+    transform: scale(0.95);
+}
+
+/* สีเสื้อผ้าผู้หญิง (ชมพู/ม่วงพาสเทล) */
+#customer-layer .character:nth-child(even) .char-body {
+    background: linear-gradient(180deg, #f472b6 0%, #db2777 100%);
+    border-radius: 10px 10px 6px 6px;
+}
+
+/* สีเสื้อผ้าผู้ชาย (เขียว/น้ำเงินพาสเทล) */
+#customer-layer .character:nth-child(odd) .char-body {
+    background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+}
+.char-tray {
+    position: absolute;
+    top: -35px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 28px;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.2));
+    animation: itemFloat 1s ease-in-out infinite;
+}
+
+        /* ── Floating token pop ── */
+        .token-pop {
+            position: absolute;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 22px; font-weight: 900;
+            color: var(--neon2);
+            pointer-events: none; z-index: 500;
+            text-shadow: 0 0 20px var(--neon2), 0 0 40px var(--neon2);
+            animation: tokenFloat 1.4s ease-out forwards;
+        }
+       @keyframes itemFloat {
+    0%, 100% { transform: translateX(-50%) translateY(0); }
+    50% { transform: translateX(-50%) translateY(-5px); }
+}
+        #token-canvas {
+            position: absolute; inset: 0;
+            pointer-events: none; z-index: 300;
+        }
+        #start-overlay {
+            position: absolute; inset: 0; background: rgba(0,0,0,0.92);
+            z-index: 200; display: flex; flex-direction: column;
+            align-items: center; justify-content: center; gap: 16px;
+        }
+        #start-overlay h1 {
+            font-family: 'Orbitron', sans-serif; font-size: 44px; font-weight: 900;
+            color: var(--neon2); text-shadow: 0 0 40px var(--neon2); letter-spacing: 4px;
+        }
+        #start-btn {
+            padding: 14px 48px; font-family: 'Orbitron', sans-serif;
+            font-size: 16px; font-weight: 700; background: transparent;
+            border: 2px solid var(--neon2); color: var(--neon2); border-radius: 50px;
+            cursor: pointer; letter-spacing: 3px; transition: 0.3s;
+            box-shadow: 0 0 20px rgb(244, 238, 255);
+        }
+        #start-btn:hover { background: var(--neon2); color: white; }
+.zone {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    width: 70px !important;
+    height: 70px !important;
+
+    background: #ffffff !important;
+    border: 1.5px solid #b3e5fc !important;
+    border-radius: 10px;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    transition: transform 0.2s;
+}
+
+.zone span, .zone-icon {
+    font-size: 22px !important; 
+    margin-bottom: 2px;
+}
+.zone-label {
+    font-size: 7px !important; 
+    color: #0277bd !important; 
+    font-weight: bold;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+}
+
+.product-shelf {
+    position: absolute;
+    right: 30px;     
+    top: 80%;        
+
+    transform: translateY(-50%);
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 10px !important;
+    z-index: 100;
+}
+
+    </style>
+</head>
+<body>
+<div id="menu-btn" onclick="toggleSidebar()">
+    <div class="bar"></div><div class="bar"></div><div class="bar"></div>
+</div>
+
+<div id="sidebar">
+    <div style="font-family:'Orbitron';font-size:16px;color:var(--neon2);letter-spacing:3px;">⬡ ITS MANAGEMENT</div>
+
+    <div class="s-title">Shop Control</div>
+    <button id="toggle-shop-btn" class="up-btn" onclick="toggleShop()" style="border-color:var(--orange);color:var(--orange)">⏸ PAUSE SHOP</button>
+    <div class="s-title">Blockchain Actions</div>
+<button id="claim-btn" class="up-btn" onclick="claimTokens()" style="border-color:var(--green);color:var(--green)">
+    <span>💰 CLAIM ITS</span><b id="claim-val" style="color:var(--green)">0</b>
+</button>
+    <div class="s-title">Unlock Product Zone</div>
+    <button id="buy-z2" class="up-btn" onclick="buyZone(2)"><span>💻 Laptops</span><b style="color:var(--neon2)">10 ITS</b></button>
+    <button id="buy-z3" class="up-btn" onclick="buyZone(3)"><span>🖥 Monitors</span><b style="color:var(--neon2)">16 ITS</b></button>
+    <button id="buy-z4" class="up-btn" onclick="buyZone(4)"><span>🎧 Audio</span><b style="color:var(--neon2)">24 ITS</b></button>
+    <button id="buy-z5" class="up-btn" onclick="buyZone(5)"><span>📱 Mobile</span><b style="color:var(--neon2)">40 ITS</b></button>
+
+    <div class="s-title">Upgrades</div>
+    <button id="btn-hire" class="up-btn" onclick="hireStaff()"><span>👨‍💻 Hire Staff</span><b style="color:var(--neon2)">6 ITS</b></button>
+    <button id="btn-cap" class="up-btn" onclick="upgradeCapacity()"><span>🪑 Expand Seats</span><b id="cost-cap" style="color:var(--neon2)">4 ITS</b></button>
+
+    <div class="s-title">Token Rate</div>
+    <div style="background:var(--surface);border:1px solid rgba(255, 255, 255, 0.3);border-radius:8px;padding:10px;font-size:11px;color:rgba(200,216,232,0.7);line-height:1.8;">
+        🖱 Accessories → <b style="color:var(--neon2)">+3 ITS</b><br>
+        💻 Laptop → <b style="color:var(--neon2)">+7 ITS</b><br>
+        🖥 Monitor → <b style="color:var(--neon2)">+6 ITS</b><br>
+        🎧 Audio → <b style="color:var(--neon2)">+4 ITS</b><br>
+        📱 Mobile → <b style="color:var(--neon2)">+9 ITS</b>
+    </div>
+
+    <button onclick="toggleSidebar()" style="width:100%;background:rgba(231,76,60,0.2);color:#e74c3c;border:1px solid #e74c3c;padding:10px;border-radius:8px;cursor:pointer;margin-top:16px;font-family:'Share Tech Mono';">✕ CLOSE</button>
+</div>
+
+<!-- HUD: ITS + Wallet Address -->
+<div class="hud">
+    <div class="hud-item">
+        <div class="hud-icon-box">💰</div>
+        <div class="hud-content">
+            <div class="hud-value" id="balance">0</div>
+            <div class="hud-label">ITS IN GAME (NOT CLAIMED)</div>
+        </div>
+    </div>
+
+    <div class="hud-divider"></div>
+
+    <div class="hud-item">
+        <div class="hud-icon-box">🌐</div> <div class="hud-content">
+            <div class="hud-label-small" style="color:var(--green)">REAL WALLET BALANCE</div>
+            <div class="hud-value-real">
+                <span id="real-its-balance">0.00</span> <small>ITS</small>
+            </div>
+            <div class="hud-subtext">
+                BNB: <span id="eth-balance">loading...</span>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="wallet-disconnected" style="
+    position: absolute;
+    top: 40px;             /* ปรับความสูงให้ขนานกับบาร์ HUD */
+    left: 1000px;           /* ขยับมาทางขวาของบาร์ HUD ตามวงกลมสีแดง */
+    z-index: 10000;
+">
+    <button onclick="connectWallet()" id="connect-btn" style="
+        font-family:'Orbitron',sans-serif; font-size: 10px; font-weight:700;
+        padding: 10px 18px; background: #3a96ed; color: white;
+        border:none; border-radius:50px; cursor:pointer;
+        box-shadow: 0 0 15px rgba(58, 115, 237, 0.89); transition:0.3s;
+        white-space: nowrap; /* กันตัวหนังสือตกบรรทัด */
+    ">
+        🦊 CONNECT METAMASK
+    </button>
+</div>
+
+<div id="game-area">
+    <div id="start-overlay">
+        <h1>IT SHOP TYCOON</h1>
+        <p style="color:rgba(200,216,232,0.5);letter-spacing:2px;font-size:12px;">⬡ ITS TOKEN EDITION</p>
+        <button id="start-btn" onclick="startGame()">▶ OPEN SHOP</button>
+    </div>
+
+    <canvas id="token-canvas" width="1000" height="560"></canvas>
+
+<div class="counter" style="grid-column: 5/15; grid-row: 7/9; display: flex; align-items: center; justify-content: flex-start; padding: 0 15px; position: relative; background: linear-gradient(145deg, #263238, #37474f); border-radius: 8px 8px 0 0; border: 2px solid #546e7a; box-shadow: 0 4px 10px rgba(0,0,0,0.3);">
+
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 2px; background: #1e293b; padding: 4px; border-radius: 4px; border: 1px solid #475569; margin-right: 15px;">
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;">
+            <style>
+                .num-btn { background: #334155; color: #fff; font-size: 7px; width: 14px; height: 12px; display: flex; align-items: center; justify-content: center; border-radius: 1px; font-family: 'Orbitron'; box-shadow: 0 1px 0 #000; }
+            </style>
+            <div class="num-btn">1</div><div class="num-btn">2</div><div class="num-btn">3</div>
+            <div class="num-btn">4</div><div class="num-btn">5</div><div class="num-btn">6</div>
+            <div class="num-btn">7</div><div class="num-btn">8</div><div class="num-btn">9</div>
+            <div class="num-btn" style="background:#f44336;">C</div><div class="num-btn">0</div><div class="num-btn" style="background:var(--neon);">OK</div>
+        </div>
+    </div>
+
+    <div style="margin-right: 20px;">
+        <div style="width: 70px; height: 40px; background: #000; border: 2px solid var(--neon); border-radius: 4px; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 12px rgba(3, 169, 244, 0.4);">
+            <span id="checkout-display" style="color: var(--neon); font-size: 14px; font-family: 'Share Tech Mono'; text-shadow: 0 0 8px var(--neon);">0.00</span>
+        </div>
+    </div>
+
+    <div style="position: relative; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center;">
+        <div style="position: absolute; inset: 0; background: rgba(3, 169, 244, 0.15); border: 1.5px solid var(--neon); border-radius: 4px; box-shadow: inset 0 0 10px rgba(3, 169, 244, 0.3);"></div>
+
+        <div style="font-size: 24px; z-index: 2; animation: floatItem 3s ease-in-out infinite;">
+            💻
+        </div>
+
+        <div style="position: absolute; width: 40px; height: 2px; background: #ff1744; box-shadow: 0 0 10px #ff1744; opacity: 0.8; z-index: 3; animation: laserScan 2s infinite;"></div>
+    </div>
+
+    <div style="position: absolute; bottom: -12px; left: 300px; background: #1a202c; color: var(--neon); font-size: 7px; padding: 1px 8px; border-radius: 4px; border: 1.5px solid var(--neon); font-family: 'Orbitron'; white-space: nowrap;">
+        ITS CRYPTO TERMINAL
+    </div>
+</div><style>
+    @keyframes floatItem {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-6px); }
+    }
+    @keyframes laserScan {
+        0% { top: 5px; opacity: 0; }
+        50% { opacity: 1; }
+        100% { top: 40px; opacity: 0; }
+    }
+</style>
+<div style="position: absolute; left: 820px; top: 180px; width: 80px; height: 120px; z-index: 10;">
+
+    <div style="position: absolute; bottom: 20px; width: 100%; height: 90px; background: rgba(255, 23, 68, 0.1); border: 3px solid #1783ff; border-radius: 8px; box-shadow: 0 0 20px rgba(255, 23, 68, 0.3), inset 0 0 15px rgba(255, 23, 68, 0.2); display: flex; align-items: center; justify-content: center;">
+
+        <div style="font-size: 40px; filter: drop-shadow(0 0 10px #17a2ff); animation: floatHigh 3s ease-in-out infinite;">
+            🎧
+        </div>
+
+        <div style="position: absolute; width: 90%; height: 3px; background: #ff1744; box-shadow: 0 0 15px #ff1744; opacity: 0.9; animation: laserScanFloor 2.5s infinite;"></div>
+    </div>
+
+    <div style="position: absolute; bottom: 0; width: 100%; height: 25px; background: #263238; border: 2px solid #455a64; border-radius: 4px; box-shadow: 0 5px 10px rgba(0,0,0,0.5);">
+        <div style="display: flex; gap: 5px; justify-content: center; margin-top: 5px;">
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; animation: blink 0.5s infinite;"></div>
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; opacity: 0.5;"></div>
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; opacity: 0.5;"></div>
+        </div>
+    </div>
+
+    <div style="position: absolute; top: -15px; width: 100%; text-align: center; color: #ff1744; font-family: 'Orbitron'; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px #ff1744; letter-spacing: 1px;">
+        PREMIUM
+    </div>
+</div>
+
+<style>
+    @keyframes floatHigh {
+        0%, 100% { transform: translateY(0) rotate(-5deg); }
+        50% { transform: translateY(-15px) rotate(5deg); }
+    }
+    @keyframes laserScanFloor {
+        0% { top: 10px; opacity: 0; }
+        50% { opacity: 1; }
+        100% { top: 80px; opacity: 0; }
+    }
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+</style>
+<div style="position: absolute; left: 900px; top: 180px; width: 80px; height: 120px; z-index: 10;">
+
+    <div style="position: absolute; bottom: 20px; width: 100%; height: 90px; background: rgba(255, 23, 68, 0.1); border: 3px solid #1774ff; border-radius: 8px; box-shadow: 0 0 20px rgba(255, 23, 68, 0.3), inset 0 0 15px rgba(255, 23, 68, 0.2); display: flex; align-items: center; justify-content: center;">
+
+        <div style="font-size: 40px; filter: drop-shadow(0 0 10px #177cff); animation: floatHigh 3s ease-in-out infinite;">
+            📱
+        </div>
+
+        <div style="position: absolute; width: 90%; height: 3px; background: #1797ff; box-shadow: 0 0 15px #1797ff; opacity: 0.9; animation: laserScanFloor 2.5s infinite;"></div>
+    </div>
+
+    <div style="position: absolute; bottom: 0; width: 100%; height: 25px; background: #263238; border: 2px solid #455a64; border-radius: 4px; box-shadow: 0 5px 10px rgba(0,0,0,0.5);">
+        <div style="display: flex; gap: 5px; justify-content: center; margin-top: 5px;">
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; animation: blink 0.5s infinite;"></div>
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; opacity: 0.5;"></div>
+            <div style="width: 6px; height: 6px; background: #ff1744; border-radius: 50%; opacity: 0.5;"></div>
+        </div>
+    </div>
+
+    <div style="position: absolute; top: -15px; width: 100%; text-align: center; color: #ff1744; font-family: 'Orbitron'; font-size: 10px; font-weight: bold; text-shadow: 0 0 5px #ff1744; letter-spacing: 1px;">
+        PREMIUM
+    </div>
+</div>
+
+<style>
+    @keyframes floatHigh {
+        0%, 100% { transform: translateY(0) rotate(-5deg); }
+        50% { transform: translateY(-15px) rotate(5deg); }
+    }
+    @keyframes laserScanFloor {
+        0% { top: 10px; opacity: 0; }
+        50% { opacity: 1; }
+        100% { top: 80px; opacity: 0; }
+    }
+    @keyframes blink {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.3; }
+    }
+</style>
+    <div class="product-shelf" style="position: absolute;  transform: translateY(-50%); display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; z-index: 100;">
+
+        <div id="zone-1" class="zone">
+            <span>🖱️</span><div class="zone-label">Accessories</div>
+            <div class="pack-timer" id="pack-timer-1">3s</div>
+        </div>
+
+        <div id="zone-2" class="zone" >
+            <span>💻</span><div class="zone-label">Laptops</div>
+            <div class="pack-timer" id="pack-timer-2">3s</div>
+        </div>
+
+        <div id="zone-3" class="zone" >
+            <span>🖥️</span><div class="zone-label">Monitors</div>
+            <div class="pack-timer" id="pack-timer-3">3s</div>
+        </div>
+
+        <div id="zone-4" class="zone" >
+            <span>🎧</span><div class="zone-label">Audio</div>
+            <div class="pack-timer" id="pack-timer-4">3s</div>
+        </div>
+
+        <div id="zone-5" class="zone" style="grid-column: span 2; opacity:0.25; margin: 0 auto;">
+            <span>📱</span><div class="zone-label">Mobile</div>
+            <div class="pack-timer" id="pack-timer-5">3s</div>
+        </div>
+    </div>
+
+    <div id="staff-layer"></div>
+    <div id="customer-layer"></div>
+</div>
+
+<div style="margin-top:12px;background:var(--panel);border:1px solid rgb(0, 0, 0);border-radius:8px;padding:8px 20px;font-size:11px;display:flex;gap:24px;color:rgba(22, 24, 1, 0.438);">
+    <div>Staff: <span id="info-staff" style="color:var(--neon2)">0</span>/5</div>
+    <div>Seats: <span id="info-max" style="color:var(--neon2)">1</span>/10</div>
+    <div>Total Earned: <span id="info-total" style="color:var(--neon2)">0</span> ITS</div>
+</div>
+
+<script>
+    const ZONE_ELEMENT_IDS = {
+    2: 'zone-2',
+    3: 'zone-3',
+    4: 'zone-4',
+    5: 'zone-5'
+};
+//กำหนดค่าการเชื่อมต่อ Blockchain
+// ── Wallet Address ──
+const WALLET_ADDRESS = '0x575d0B48f3dD357435d05b15345D4acc65ce00E2';
+const CONTRACT_ADDRESS = "0x175fD1E72bC89E8ed8D55F524b31F2ab8a392593";
+const BSC_TESTNET_RPC = "https://data-seed-prebsc-1-s1.binance.org:8545/";
+let connectedAddress = null;
+
+// ดึงยอดเหรียญจากกระเป๋า
+async function fetchEthBalance() {
+    try {
+        const res = await fetch(BSC_TESTNET_RPC, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                jsonrpc: '2.0', method: 'eth_getBalance',
+                params: [WALLET_ADDRESS, 'latest'], id: 1
+            })
+        });
+        const data = await res.json();
+        if (data.result) {
+            const wei = BigInt(data.result); // ใช้ BigInt แก้ NaN
+            const bnb = Number(wei) / 1e18;
+            document.getElementById('eth-balance').textContent = bnb.toFixed(5) + ' tBNB';
+        }
+        document.getElementById('eth-updated').textContent = 'updated ' + new Date().toLocaleTimeString('th-TH');
+    } catch(e) {
+        document.getElementById('eth-balance').textContent = 'unavailable';
+    }
+}
+
+fetchEthBalance();setInterval(fetchEthBalance, 60000);
+const WALK_TIME_MS = 1500;
+
+const ZONE_ITEMS = {
+    1: { emoji:'🖱', name:'Accs',    its: 3 },
+    2: { emoji:'💻', name:'Laptop',  its: 7 },
+    3: { emoji:'🖥', name:'Monitor', its: 6 },
+    4: { emoji:'🎧', name:'Audio',   its: 4 },
+    5: { emoji:'📱', name:'Mobile',  its: 9 }
+};
+
+const ZONE_PRICES  = { 2:10, 3:16, 4:24, 5:40 };
+const HIRE_COST    = 6;
+
+const CUSTOMER_SLOTS = [
+    {x:200},{x:280},{x:360},{x:440},
+    {x:520},{x:600},{x:680},{x:760},{x:840},{x:920}
+];
+
+const ZONE_POSITIONS = {
+    1: { x: 760, y: 320 }, 
+    2: { x: 850, y: 320 }, 
+    3: { x: 760, y: 410 }, 
+    4: { x: 850, y: 410 }, 
+    5: { x: 805, y: 500 }  
+};
+ // เก็บข้อมูลทุกอย่างของเกม
+let state = {
+    tokens: 0,
+    totalEarned: 0,
+    staffCount: 0,
+    maxCustomers: 1,
+    ownedZones: [1],
+    activeOrders: [],
+    busyZones: {},
+    isShopOpen: true
+};
+let gameRunning = false;
+
+const canvas = document.getElementById('token-canvas');
+const ctx    = canvas.getContext('2d');
+let particles = [];
+const TARGET_X = 500, TARGET_Y = 10;
+
+function spawnParticles(fx, fy) {
+    for (let i = 0; i < 10; i++) {
+        particles.push({
+            x: fx, y: fy,
+            tx: TARGET_X, ty: TARGET_Y,
+            progress: i * 0.04,
+            speed: 0.013 + Math.random() * 0.009,
+            size: 3 + Math.random() * 3,
+            alpha: 1,
+            curve: (Math.random() - 0.5) * 140
+        });
+    }
+}
+// สั่งพนักงานเดิน 
+function moveStaff(staffElement, targetX) {
+    if (targetX > 500) {
+        staffElement.style.transform = 'scaleX(1)';
+    } else {
+        
+        staffElement.style.transform = 'scaleX(-1)';
+    }
+}
+function drawParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.alpha > 0.01);
+    for (const p of particles) {
+        p.progress += p.speed;
+        const t  = Math.min(p.progress, 1);
+        const cx = (p.x + p.tx) / 2 + p.curve;
+        const cy = (p.y + p.ty) / 2 - 90;
+        const bx = (1-t)*(1-t)*p.x + 2*(1-t)*t*cx + t*t*p.tx;
+        const by = (1-t)*(1-t)*p.y + 2*(1-t)*t*cy + t*t*p.ty;
+        p.alpha  = t < 0.75 ? 1 : (1 - (t - 0.75) / 0.25);
+        ctx.beginPath();
+        ctx.arc(bx, by, p.size * (1 - t * 0.5), 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(124,58,237,${p.alpha})`;
+        ctx.shadowColor = '#7c3aed'; ctx.shadowBlur = 12;
+        ctx.fill(); ctx.shadowBlur = 0;
+    }
+    requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+// ── UI ──
+function updateUI() {
+    document.getElementById('balance').textContent    = state.tokens.toLocaleString();
+    document.getElementById('info-staff').textContent = state.staffCount;
+    document.getElementById('info-max').textContent   = state.maxCustomers;
+    document.getElementById('info-total').textContent = state.totalEarned.toLocaleString();
+
+    // 1. จัดการปุ่มในเมนู Sidebar
+    [2,3,4,5].forEach(id => {
+        const btn = document.getElementById('buy-z' + id);
+        if (btn) {
+            if (state.ownedZones.includes(id)) {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.innerHTML = "<span>✅ PURCHASED</span>";
+            } else {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+            }
+        }
+    });
+
+    // 2. จัดการ "กรอบฟ้า" ในสนาม (จุดที่พี่ต้องการ)
+    [2, 3, 4, 5].forEach(id => {
+        const element = document.getElementById(ZONE_ELEMENT_IDS[id]);
+        if (element) {
+            if (state.ownedZones.includes(id)) {
+                // ถ้าซื้อแล้ว: สว่าง 100% และเอากรองขาวออก
+                element.style.opacity = "1";
+                element.style.filter = "none";
+                element.style.border = "2px solid var(--neon)"; // เพิ่มขอบฟ้าเรืองแสง
+            } else {
+                // ถ้ายังไม่ซื้อ: ทำให้จางๆ
+                element.style.opacity = "0.2";
+                element.style.filter = "grayscale(100%)";
+                element.style.border = "1.5px solid #b3e5fc";
+            }
+        }
+    });
+
+    // ... ส่วนอัปเกรด Capacity และอื่นๆ ...
+    const capCost = state.maxCustomers * 2;
+    document.getElementById('cost-cap').textContent = capCost + ' ITS';
+    const capBtn = document.getElementById('btn-cap');
+    capBtn.disabled = (state.tokens < capCost || state.maxCustomers >= 10);
+}
+
+let customers = [];
+
+function spawnCustomer() {
+    const slotIndex = CUSTOMER_SLOTS.findIndex((s, i) => i < state.maxSeats && !s.occupied);
+    if (slotIndex === -1) return;
+    const slot = CUSTOMER_SLOTS[slotIndex];
+    slot.occupied = true;
+    const customerId = Date.now() + Math.random(); 
+    const customerEl = document.createElement('div');
+    customerEl.className = 'character';
+    customerEl.style.left = '-60px'; 
+    customerEl.style.top = '280px';
+    document.getElementById('customer-layer').appendChild(customerEl);
+    const customerObj = {
+        id: customerId,
+        element: customerEl,
+        slotIndex: slotIndex,
+        x: slot.x
+    };
+    customers.push(customerObj);
+    setTimeout(() => { customerEl.style.left = slot.x + 'px'; }, 100);
+    state.activeOrders.push({
+        id: customerId, 
+        zoneId: Math.floor(Math.random() * 5) + 1,
+        x: slot.x,
+        taken: false,
+        done: false
+    });
+}
+function hudBounce(amount) {
+    const el = document.getElementById('balance');
+    el.style.transform = 'scale(1.3)';
+    el.style.color = '#fff';
+    setTimeout(() => { el.style.transform = 'scale(1)'; el.style.color = ''; }, 200);
+    playCashSound();
+}
+
+function showTokenPop(amount, x, y) {
+    const el = document.createElement('div');
+    el.className = 'token-pop';
+    el.style.left = x + 'px';
+    el.style.top  = y + 'px';
+    el.textContent = '⬡ +' + amount + ' ITS';
+    document.getElementById('game-area').appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+}
+
+function playCashSound() {
+    try {
+        const a = new Audio("https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.wav");
+        a.volume = 0.35; a.play();
+    } catch(e) {}
+}
+
+// ── Sidebar ──
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('open'); }
+function toggleShop() {
+    state.isShopOpen = !state.isShopOpen;
+    const btn = document.getElementById('toggle-shop-btn');
+    btn.textContent = state.isShopOpen ? '⏸ PAUSE SHOP' : '▶ RESUME SHOP';
+    btn.style.borderColor = state.isShopOpen ? 'var(--orange)' : 'var(--green)';
+    btn.style.color        = state.isShopOpen ? 'var(--orange)' : 'var(--green)';
+}
+
+// ซื้อโซน
+async function buyZone(id) {
+    if (!connectedAddress) return alert("กรุณา Connect Wallet ก่อนครับลูกพี่!");
+
+    // 2. กำหนดราคาให้ตรงกับปุ่ม
+    const prices = {
+        2: 10,  // Laptops
+        3: 16,  // Monitors
+        4: 24,  // Audio
+        5: 40   // Mobile
+    };
+    const price = prices[id];
+    const success = await payWithITS(price);
+    if (success) {
+        if (!state.ownedZones.includes(id)) {
+            state.ownedZones.push(id);  
+            const btn = document.getElementById('buy-z' + id);
+            if (btn) {
+                btn.disabled = true;
+                btn.style.opacity = "0.5";
+                btn.innerHTML = "<span>✅ PURCHASED</span>";
+            }
+
+            alert("ปลดล็อกสำเร็จ! เหรียญโอนไปกระเป๋าที่ 2 เรียบร้อย");
+            updateUI(); 
+        }
+    } else {
+        console.log("การซื้อล้มเหลว หรือถูกยกเลิก");
+    }
+}
+// อัพเดตหนักงาน
+async function hireStaff() {
+    if (state.staffCount >= 5) return;
+    if (state.staffCount > 0) {
+        const success = await payWithITS(HIRE_COST);
+        if (!success) return; 
+    }
+
+    createStaff(state.staffCount);
+    state.staffCount++;
+    updateUI();
+}
+function upgradeCapacity() {
+    const cost = state.maxCustomers * 2;
+    if (state.tokens >= cost && state.maxCustomers < 10) {
+        state.tokens -= cost;
+        state.maxCustomers++;
+        updateUI();
+    }
+}
+
+// ── Game start ──
+function startGame() {
+    if (gameRunning) return;
+    gameRunning = true;
+    document.getElementById('start-overlay').style.display = 'none';
+    hireStaff();
+    spawnCustomerLoop();
+}
+
+// ── Staff ──
+function createStaff(id) {
+    const div = document.createElement('div');
+    div.id = 'staff-' + id;
+    div.className = 'character';
+    div.style.left = '480px'; div.style.top = '300px';
+    div.innerHTML = `
+        <div class="char-tray" id="staff-tray-${id}"></div>
+        <div class="char-bubble" id="staff-bubble-${id}"></div>
+        <div class="char-head" style="background:#c4b5fd"></div>
+        <div class="char-body" style="background:#7c3aed"></div>`;
+    document.getElementById('staff-layer').appendChild(div);
+    staffLoop(id);
+}
+// ฟังก์ชันสำหรับจ่ายเหรียญออกจากกระเป๋าผู้เล่นจากการซื้อของมาขาย
+// 1. กำหนดกระเป๋าที่จะรับเงิน 
+const REVENUE_WALLET = "0xc8b1b349162c29eE497B1c968d27cf5eB5F8F36e";
+
+async function payWithITS(amount) {
+    if (!window.ethereum) return alert("หา MetaMask ไม่เจอครับลูกพี่!");
+
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        const abi = ["function transfer(address to, uint256 amount) public returns (bool)"];
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, abi, signer);
+
+
+        const amountWei = ethers.utils.parseUnits(amount.toString(), 18);
+
+        console.log("กำลังเรียก MetaMask เพื่อจ่ายเงิน...");
+        const tx = await contract.transfer(REVENUE_WALLET, amountWei);
+        const receipt = await tx.wait();
+
+        if (receipt.status === 1) {
+            alert("โอนไปกระเป๋า 2 เรียบร้อย! ลุยต่อได้");
+            fetchEthBalance(); 
+            return true;
+        }
+    } catch (error) {
+        console.error("User rejected or error:", error);
+        alert("การชำระเงินถูกยกเลิก หรือล้มเหลว");
+        return false;
+    }
+}
+// --- 💰 REAL-TIME TRANSFER FUNCTION ---
+async function transferToWallet(amount) {
+    if (!connectedAddress) return false;
+    const abi = ["function rewardPlayer(address player, uint256 amount) external"];
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, abi, signer);
+
+        // เรียกฟังก์ชัน Mint เหรียญทันที (MetaMask จะเด้ง)
+        const tx = await contract.rewardPlayer(connectedAddress, amount);
+        console.log("Transaction Hash:", tx.hash);
+
+        // ไม่ต้องรอ wait() นานเกินไปเพื่อให้เกมลื่นไหล
+        // แต่เหรียญจะเข้าจริงๆ หลังจากนั้น 3-5 วินาที
+        return true;
+    } catch (error) {
+        console.error("Real-time transfer failed:", error);
+        return false;
+    }
+}
+// การเดินของพนักงาน
+async function staffLoop(id) {
+    const el     = document.getElementById('staff-' + id);
+    const tray   = document.getElementById('staff-tray-' + id);
+    const bubble = document.getElementById('staff-bubble-' + id);
+
+    while (true) {
+        const order = state.activeOrders.find(o =>
+            !o.taken && (!state.busyZones[o.zoneId] || state.busyZones[o.zoneId] < 2)
+        );
+
+        if (order) {
+            order.taken = true;
+            if (!state.busyZones[order.zoneId]) state.busyZones[order.zoneId] = 0;
+            state.busyZones[order.zoneId]++;
+
+            // เดินหาลูกค้า
+             el.style.left = order.x + 'px'; 
+            el.style.top  = '280px';
+            await new Promise(r => setTimeout(r, WALK_TIME_MS));
+           
+            bubble.textContent = 'รับอะไรดี?';
+            bubble.classList.add('show');
+            await new Promise(r => setTimeout(r, 800));
+
+            const item = ZONE_ITEMS[order.zoneId];
+            bubble.textContent = `ขอ ${item.emoji} ${item.name}`;
+            await new Promise(r => setTimeout(r, 1000));
+            bubble.classList.remove('show');
+
+            // เดินไปโซน
+            const zp = ZONE_POSITIONS[order.zoneId];
+            const offset = (state.busyZones[order.zoneId] - 1) * 40;
+            el.style.left = (zp.x + offset) + 'px'; el.style.top = zp.y + 'px';
+            await new Promise(r => setTimeout(r, WALK_TIME_MS));
+
+            // แพ็คสินค้า
+            const timer = document.createElement('div');
+            timer.className = 'pack-timer'; timer.style.display = 'block';
+            el.appendChild(timer);
+            for (let i = 5; i >= 0; i--) { timer.textContent = i + 's'; await new Promise(r => setTimeout(r, 600)); }
+            timer.remove();
+            tray.textContent = item.emoji;
+
+            // ส่งสินค้า
+            el.style.left = order.x + 'px';
+            await new Promise(r => setTimeout(r, WALK_TIME_MS));
+            order.done = true; 
+            const earned = item.its;
+            state.tokens      += earned;
+            state.totalEarned += earned;
+           
+            
+
+            updateUI();
+            const gameRect  = document.getElementById('game-area').getBoundingClientRect();
+            const staffRect = el.getBoundingClientRect();
+            const sx = staffRect.left - gameRect.left + 20;
+            const sy = staffRect.top  - gameRect.top  - 20;
+
+            showTokenPop(earned, sx, sy);
+            spawnParticles(sx, sy);
+            hudBounce(earned);
+
+            tray.textContent = '';
+            state.busyZones[order.zoneId]--;
+            if (state.busyZones[order.zoneId] <= 0) delete state.busyZones[order.zoneId];
+
+            el.style.left = (460 + id * 35) + 'px'; el.style.top = '300px';
+        }
+        await new Promise(r => setTimeout(r, 400));
+    }
+}
+
+// ── Customers ──
+async function spawnCustomerLoop() {
+    while (true) {
+        if (state.isShopOpen) {
+            const usedSlots = state.activeOrders.map(o => o.slotIndex);
+            for (let i = 0; i < state.maxCustomers; i++) {
+                if (!usedSlots.includes(i)) {
+                    const zoneId = state.ownedZones[Math.floor(Math.random() * state.ownedZones.length)];
+                    const id     = Date.now() + Math.random();
+                    const xPos   = CUSTOMER_SLOTS[i].x;
+                    const item   = ZONE_ITEMS[zoneId];
+
+                    const div = document.createElement('div');
+                    div.id = 'cust-' + id;
+                    div.className = 'character';
+                    div.style.top = '-100px'; div.style.left = xPos + 'px';
+                    div.innerHTML = `
+                        <div style="position:absolute;top:-48px;left:-20px;
+                        background:var(--panel);border:1px solid var(--neon2);
+                        border-radius:8px;padding:4px 10px;font-size:11px;
+                        color:var(--neon2);white-space:nowrap;">
+                            ${item.emoji} ${item.name}?
+                        </div>
+                        <div class="char-head"></div>
+                        <div class="char-body" style="background:#dc2626"></div>`;
+
+                    document.getElementById('customer-layer').appendChild(div);
+                    setTimeout(() => { div.style.top = '180px'; }, 100);
+
+                    const order = { id, zoneId, x: xPos, slotIndex: i, taken: false, done: false };
+                    state.activeOrders.push(order);
+                    updateUI();
+                    handleCustomerDeparture(order, div);
+                    await new Promise(r => setTimeout(r, 200));
+                }
+            }
+        }
+        await new Promise(r => setTimeout(r, 1000));
+    }
+}
+
+
+async function handleCustomerDeparture(order, div) {
+    while (!order.done) {
+        await new Promise(r => setTimeout(r, 500));
+    }
+    console.log("Order done! Customer leaving...");
+    div.style.top = '-150px';
+    div.style.top = '-150px'; 
+    setTimeout(() => {
+        div.remove();
+        state.activeOrders = state.activeOrders.filter(o => o.id !== order.id);
+        updateUI();
+    }, 1500); 
+}
+// ถอนเงินเข้ากระเป๋า
+async function withdrawTokens() {
+    const provider = new ethers.providers.Web3Provider(window.ethereum);
+    const signer = provider.getSigner();
+
+    const contractAddress = "0x175fD1E72bC89E8ed8D55F524b31F2ab8a392593";
+    const contractABI = [ "function claimRewards(uint256 amount) public" ];
+
+    const contract = new ethers.Contract(contractAddress, contractABI, signer);
+
+    try {
+       
+        const tx = await contract.claimRewards(state.tokens);
+        await tx.wait();
+        alert("โอนเหรียญเข้ากระเป๋าสำเร็จ!");
+    } catch (error) {
+        console.error("การถอนล้มเหลว", error);
+    }
+}
+async function claimTokens() { //ส่งจำนวนเหรียญจากเกมขึ้น Blockchain
+    if (!connectedAddress) return alert("กรุณา Connect Wallet ก่อนครับ!");
+    if (state.tokens <= 0) return alert("คุณยังไม่มีเหรียญให้เคลม");
+
+    const contractAddress = "0x175fD1E72bC89E8ed8D55F524b31F2ab8a392593";
+    const abi = [
+        "function rewardPlayer(address player, uint256 amount) external"
+    ];
+
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const signer = provider.getSigner();
+        const contract = new ethers.Contract(contractAddress, abi, signer);
+
+        const btn = document.getElementById('claim-btn');
+        btn.disabled = true;
+        btn.textContent = "⏳ WAITING FOR METAMASK...";
+
+        // ส่งค่า state.tokens ไปตรงๆ เพราะใน Solidity มีการคูณ decimals ให้แล้ว
+        const tx = await contract.rewardPlayer(connectedAddress, state.tokens);
+
+        btn.textContent = "⛓️ PROCESSING ON CHAIN...";
+        await tx.wait();
+
+        alert("สำเร็จ! เหรียญ ITS เข้ากระเป๋าแล้ว");
+        state.tokens = 0;
+        updateUI();
+
+    } catch (error) {
+        console.error(error);
+        alert("การเคลมล้มเหลว: " + (error.reason || "ตรวจสอบสิทธิ์ Owner หรือค่า Gas"));
+    } finally {
+        const btn = document.getElementById('claim-btn');
+        btn.disabled = false;
+        updateUI();
+    }
+}
+
+        // อัปเดตตัวเลขบนหน้าจอ
+async function updateRealBalance() {
+    if (!connectedAddress) return;
+    try {
+        const provider = new ethers.providers.Web3Provider(window.ethereum);
+        const abi = ["function balanceOf(address account) public view returns (uint256)"];
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, abi, provider);
+
+        const balanceWei = await contract.balanceOf(connectedAddress);
+        const balanceITS = ethers.utils.formatUnits(balanceWei, 18);
+
+        document.getElementById('real-its-balance').textContent = parseFloat(balanceITS).toLocaleString(undefined, {minimumFractionDigits: 2});
+    } catch (e) {
+        console.error("ดึงยอด ITS จริงไม่ได้:", e);
+    }
+}
+setInterval(updateRealBalance, 5000);
+
+async function connectWallet() { //เชื่อมต่อ Wallet
+    if (window.ethereum) {
+        try {
+            const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+            connectedAddress = accounts[0];
+
+            const provider = new ethers.providers.Web3Provider(window.ethereum);
+            const signer = provider.getSigner();
+
+            const message = "Welcome to IT SHOP TYCOON!\n\nClick 'Sign' to verify your identity.\nTimestamp: " + Date.now();
+
+            console.log("กำลังเรียก MetaMask เพื่อให้กดยืนยัน Sign Message...");
+            const signature = await signer.signMessage(message);
+
+            if (signature) {
+                console.log("ยืนยันตัวตนสำเร็จ! Signature:", signature);
+                document.getElementById('wallet-disconnected').style.display = 'none';
+                alert(" ยินดีต้อนรับเข้าสู่ร้าน ");
+                if (typeof updateRealBalance === 'function') updateRealBalance();
+                if (typeof fetchEthBalance === 'function') fetchEthBalance();
+            }
+
+        } catch (error) {
+            console.error("Connect/Sign error:", error);
+            if (error.code === 4001) {
+                alert("พี่กดยกเลิกการยืนยัน แบบนี้เข้าร้านไม่ได้นะ!");
+            } else {
+                alert("เกิดข้อผิดพลาด: " + error.message);
+            }
+        }
+    } else {
+        alert("กรุณาติดตั้ง MetaMask ก่อนครับลูกพี่!");
+    }
+}
+
+function onWalletConnected(address) {
+    const connectArea = document.getElementById('wallet-disconnected');
+    if (connectArea) connectArea.style.display = 'none';
+    const walletDisplay = document.querySelector('.hud div[style*="font-family:\'Share Tech Mono\'"]');
+    if (walletDisplay) {
+        walletDisplay.textContent = address.substring(0, 6) + "..." + address.substring(address.length - 4);
+        walletDisplay.style.color = "var(--green)";
+    }
+    alert("เชื่อมต่อกระเป๋าสำเร็จ!");
+}
+if(document.getElementById('claim-val')) {
+        document.getElementById('claim-val').textContent = state.tokens + ' ITS';
+    }
+updateUI();
+</script>
+</body>
+</html>
